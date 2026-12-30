@@ -27,6 +27,26 @@ def normal_mixture_p(z_sum, n, prior_variance=0.1):
     return np.minimum(1, 1/e)
 
 
+def ratio_aa(seed=71,reps=1000,users_per_arm=500):
+    """Null simulation with user-level beta-binomial correlation and 1-8 orders."""
+    rng=np.random.default_rng(seed); false_delta=0; false_naive=0
+    delta_ses=[]; naive_ses=[]
+    for _ in range(reps):
+        attempts=rng.integers(1,9,size=(2,users_per_arm))
+        p=rng.beta(3,2,size=attempts.shape)
+        success=rng.binomial(attempts,p)
+        pairs=[ratio_delta(success[g],attempts[g]) for g in (0,1)]
+        effect=pairs[1][0]-pairs[0][0]
+        se=np.hypot(pairs[0][1],pairs[1][1])
+        naive=np.sqrt(sum(r*(1-r)/attempts[g].sum() for g,(r,_) in enumerate(pairs)))
+        false_delta+=abs(effect/se)>stats.norm.ppf(.975)
+        false_naive+=abs(effect/naive)>stats.norm.ppf(.975)
+        delta_ses.append(se); naive_ses.append(naive)
+    return {'reps':reps,'users_per_arm':users_per_arm,'delta_false_positive':false_delta/reps,
+            'naive_false_positive':false_naive/reps,'delta_mean_se':float(np.mean(delta_ses)),
+            'naive_mean_se':float(np.mean(naive_ses))}
+
+
 def simulate(seed=2026, reps=1000, n=1000):
     rng = np.random.default_rng(seed)
     srm_p = np.array([srm(rng.binomial(1, .5, n)) for _ in range(reps)])

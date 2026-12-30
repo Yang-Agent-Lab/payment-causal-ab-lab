@@ -31,6 +31,14 @@
       "naive_se": 0.005615447871483202
     }
   },
+  "ratio_calibration": {
+    "reps": 1000,
+    "users_per_arm": 500,
+    "delta_false_positive": 0.052,
+    "naive_false_positive": 0.139,
+    "delta_mean_se": 0.01946813617753729,
+    "naive_mean_se": 0.014602633055094513
+  },
   "benchmark": [
     {
       "method": "AIPW",
@@ -58,47 +66,59 @@
     },
     {
       "method": "PSM",
-      "bias": -0.02015818824397244,
-      "rmse": 0.09855937847098568,
-      "coverage": null
+      "bias": -0.02015818824397243,
+      "rmse": 0.09855937847098567,
+      "coverage": 0.9875
     }
   ],
   "policy": [
     {
+      "policy": "No intervention",
+      "intervention_rate": 0.0,
+      "false_decline_rate": 0.0,
+      "net_value_per_user": 54.15318494834451
+    },
+    {
       "policy": "Treat all",
       "intervention_rate": 1.0,
-      "false_decline_rate": 0.08904109589041095,
-      "net_value_per_user": 81.30415266727286
+      "false_decline_rate": 0.1015625,
+      "net_value_per_user": 81.613670676538
     },
     {
       "policy": "Rule threshold",
-      "intervention_rate": 0.28725,
-      "false_decline_rate": 0.01756998213222156,
-      "net_value_per_user": 75.86680535045028
+      "intervention_rate": 0.2825,
+      "false_decline_rate": 0.014423076923076924,
+      "net_value_per_user": 76.10706745779387
     },
     {
       "policy": "Uplift targeting",
-      "intervention_rate": 0.75725,
-      "false_decline_rate": 0.06432400238237046,
-      "net_value_per_user": 82.47512955972195
+      "intervention_rate": 0.7355,
+      "false_decline_rate": 0.06850961538461539,
+      "net_value_per_user": 82.81882566065808
     }
   ],
   "uplift": {
     "T-Learner": {
-      "auuc": 24.46500818253078,
-      "qini": 10.550116671094269,
-      "cate_rmse": 9.329540924748855
+      "auuc": 23.893307146227293,
+      "qini": 9.820993354485399,
+      "cate_rmse": 8.986903254635196
     },
     "X-Learner": {
-      "auuc": 24.427186813792304,
-      "qini": 10.5122953023558,
-      "cate_rmse": 10.874604599130585
+      "auuc": 23.94472713883959,
+      "qini": 9.872413347097693,
+      "cate_rmse": 10.2450034392076
     },
     "DR-Learner": {
-      "auuc": 24.403264108879384,
-      "qini": 10.48837259744287,
-      "cate_rmse": 8.228429876047777
+      "auuc": 23.919522881090934,
+      "qini": 9.847209089349029,
+      "cate_rmse": 7.512239704367679
     }
+  },
+  "split": {
+    "train": 6000,
+    "validation": 2000,
+    "test": 2000,
+    "validation_threshold": 0.6870762609889817
   },
   "placebo_time": -0.0025563832972052003,
   "placebo_time_p": 0.9553014678872916,

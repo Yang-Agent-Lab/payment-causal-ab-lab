@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
-from .experiment import simulate,ratio_delta
+from .experiment import simulate,ratio_delta,ratio_aa
 from .causal import generate,estimate,benchmark
 from .uplift import run as uplift_run
 
@@ -43,8 +43,9 @@ def sql_pipeline():
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
     plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False})
-    delta=sql_pipeline(); ab=simulate(); bench,raw=benchmark()
+    delta=sql_pipeline(); ratio_calibration=ratio_aa(); ab=simulate(); bench,raw=benchmark()
     bench.to_csv(OUT/'causal_benchmark.csv',index=False)
+    raw.to_csv(OUT/'causal_replicates.csv',index=False)
     x,t,y,tau,panel=generate(987,2500); estimates,before,after=estimate(x,t,y,panel)
     pre=panel[:,2]; diffs=[]; ses=[]
     for j in range(6):
@@ -60,7 +61,7 @@ def main():
     placebo_time=time_z[t==1].mean()-time_z[t==0].mean()
     time_p=stats.ttest_ind(time_z[t==1],time_z[t==0],equal_var=False).pvalue
     group_p=stats.ttest_ind(z[perm==1],z[perm==0],equal_var=False).pvalue
-    policy,curves,scores,sweep=uplift_run(); policy.to_csv(OUT/'policy_comparison.csv',index=False)
+    policy,curves,scores,sweep,split=uplift_run(); policy.to_csv(OUT/'policy_comparison.csv',index=False)
     sweep.to_csv(OUT/'threshold_sweep.csv',index=False)
     fig,ax=plt.subplots(1,2,figsize=(10,4),layout='constrained')
     ax[0].bar(['Before CUPED','After CUPED'],[1,1-ab['cuped_reduction']],color=['#8697a5','#168b9b']); ax[0].set_ylabel('Relative variance of treatment estimate'); ax[0].set_title('Variance reduction: %.1f%%'%(100*ab['cuped_reduction']))
@@ -77,12 +78,12 @@ def main():
     gain=next(iter(curves.values()))[1]; ax[0].plot([0,1],[0,gain[-1]],'k--',label='Random'); ax[0].set_xlabel('Fraction targeted'); ax[0].set_ylabel('Incremental net value per user'); ax[0].set_title('Held-out uplift curves'); ax[0].legend(fontsize=8)
     ordered=sweep.sort_values('false_decline_rate')
     frontier=ordered[ordered.net_value_per_user >= ordered.net_value_per_user.cummax()]
-    ax[1].plot(frontier.false_decline_rate,frontier.net_value_per_user,color='#8b9094',lw=1,label='Threshold frontier')
-    offsets={'Treat all':(5,-14),'Rule threshold':(5,6),'Uplift targeting':(-90,12)}
+    ax[1].plot(frontier.false_decline_rate,frontier.net_value_per_user,color='#8b9094',lw=1,label='Validation frontier')
+    offsets={'No intervention':(5,6),'Treat all':(5,-14),'Rule threshold':(5,-18),'Uplift targeting':(-90,12)}
     for _,r in policy.iterrows(): ax[1].scatter(r.false_decline_rate,r.net_value_per_user,s=55); ax[1].annotate(r.policy,(r.false_decline_rate,r.net_value_per_user),xytext=offsets[r.policy],textcoords='offset points',fontsize=8)
-    ax[1].margins(x=.3,y=.3); ax[1].set_xlabel('False decline rate among legitimate users'); ax[1].set_ylabel('Net value per user'); ax[1].set_title('Policy trade-off (known outcomes)')
+    ax[1].margins(x=.3,y=.3); ax[1].set_xlabel('False decline rate among legitimate users'); ax[1].set_ylabel('Net value per user'); ax[1].set_title('Test policies; validation frontier'); ax[1].legend(fontsize=7,loc='lower right')
     fig.savefig(OUT/'04_risk_uplift_qini_pareto.png',dpi=300); plt.close(fig)
-    result={'ab':ab,'delta':delta,'benchmark':bench.to_dict(orient='records'),'policy':policy.to_dict(orient='records'),'uplift':scores,'placebo_time':float(placebo_time),'placebo_time_p':float(time_p),'placebo_group':float(placebo_group),'placebo_group_p':float(group_p),'pretrend_slope_p':float(pretrend_p),'event_study':{'estimate':diffs,'se':ses}}
+    result={'ab':ab,'delta':delta,'ratio_calibration':ratio_calibration,'benchmark':bench.to_dict(orient='records'),'policy':policy.to_dict(orient='records'),'uplift':scores,'split':split,'placebo_time':float(placebo_time),'placebo_time_p':float(time_p),'placebo_group':float(placebo_group),'placebo_group_p':float(group_p),'pretrend_slope_p':float(pretrend_p),'event_study':{'estimate':diffs,'se':ses}}
     serialized=json.dumps(result,indent=2).replace('NaN','null')
     (OUT/'metrics.json').write_text(serialized)
     print(serialized)
